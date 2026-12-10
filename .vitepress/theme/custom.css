@@ -24,3 +24,24 @@
   font-size: 12.5px;
   border-style: dashed;
 }
+
+/* 首页「让 AI 助手自己装上技能包」提示词（docs/zh/index.md 的 .ai-prompt-wrap）：
+   原文是 ```text 代码块，默认 white-space: pre 不换行，长段落必须横向拉动才能读全。
+   这里改为自动换行，整段可直接读完；复制的内容不受影响（视觉换行不写入剪贴板）。
+   作用域限定 .ai-prompt-wrap，全站其余 120 处 text 代码块保持横向滚动不变。
+
+   断行用 word-break: normal 而非 break-word/anywhere —— 后者会让中文被任意拆字
+   （实测「判断」被拆成「判」「断」、「看第 7 节」跨行），很难读。normal 走浏览器
+   的 CJK 断行规则（按字符断、守避头尾）；仅超长无空格串（URL、sha）才由
+   overflow-wrap: break-word 兜底断开。 */
+.ai-prompt-wrap div[class*='language-'] pre,
+.ai-prompt-wrap div[class*='language-'] pre code,
+.ai-prompt-wrap div[class*='language-'] pre code .line {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+}
+/* 折行后不再需要横向滚动条，避免残留一条空滚动槽 */
+.ai-prompt-wrap div[class*='language-'] pre {
+  overflow-x: hidden;
+}
