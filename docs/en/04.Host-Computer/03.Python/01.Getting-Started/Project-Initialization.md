@@ -25,7 +25,7 @@ def move(socketFd, pos):
 
 
 if __name__ == "__main__":
-    socketFd = nrc_interface.connect_robot("192.168.1.16","6001")
+    socketFd = nrc_interface.connect_robot("192.168.1.13","6001")
     print(socketFd)
     if socketFd <= 0:
         sys.exit(1)

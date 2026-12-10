@@ -18,9 +18,12 @@ C++ 언어로 SDK 인터페이스를 호출하여 컨트롤러에 연결하고 �
 ```
 Cpp/
 ├── include/
-│   ├── c_interface/        C 인터페이스 헤더 파일
-│   ├── cpp_interface/      C++ 인터페이스 헤더 파일
-│   └── parameter/          매개변수 정의
+│   ├── c/
+│   │   ├── interface/      C 인터페이스 헤더 파일
+│   │   └── parameter/      C 측 매개변수 정의
+│   └── cpp/
+│       ├── interface/      C++ 인터페이스 헤더 파일
+│       └── parameter/      매개변수 정의, 열거형, 구조체
 ├── linux/
 │   └── libnrc_host.so       Linux 동적 라이브러리
 ├── windows/

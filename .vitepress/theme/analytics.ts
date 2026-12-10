@@ -239,6 +239,28 @@ function installGlobalHandlers() {
   )
 }
 
+// ── 404 误报过滤 ──
+// 实测（2026-12-03，21 天 941 次 notfound 逐条归因）有两类请求会稳定误报：
+//   ① 双后缀（`x.md.html` / `x.xml.html` / `x.txt.html`）：把「文件直链」又拼了一个 `.html`。
+//      典型 `00.AI 助手先读/index.md.html`（19 次）：EdgeOne 侧已 301 到目录，
+//      但前端路由先渲染了 404 页并上报 —— 这是我们自己的入口被写坏，靠 301 兜住，不算客户走错路；
+//   ② `sitemap*` / `robots.txt` / `*.xml` / `*.rss`：SEO 与抓取工具探测（实测 71 次），
+//      不执行 JS 的按理进不来，但自带浏览器内核的抓取器会进来。
+//
+// ⚠️ 故意**不**过滤裸 `.md`：llms.txt / ai-prompt 里给客户的是 `.md` 直链，
+//    访问失败说明我们给的链接打不开，那是**真缺陷**，必须让它在报表里亮着。
+const NOTFOUND_IGNORE: RegExp[] = [
+  /\.(?:md|markdown|html?|xml|rss|txt)\.html?$/i, // x.md.html / x.xml.html
+  /^\/(?:[^/]+\/)*sitemaps?(?:[._-][^/]*)?\.(?:xml|rss|txt)$/i,
+  /^\/robots\.txt$/i,
+  /^\/(?:[^/]+\/)*sitemaps?(?:[._-][^/]*)?$/i,
+  /\.(?:xml|rss)$/i // 裸 .xml / .rss（sitemap 家族以外也一并忽略）；不排除 .txt/.md
+]
+
+function ignorableNotFound(path: string): boolean {
+  return NOTFOUND_IGNORE.some((re) => re.test(path))
+}
+
 export default defineComponent({
   name: 'AnalyticsTracker',
   setup() {
@@ -253,6 +275,7 @@ export default defineComponent({
       ([p, nf]: any) => {
         if (!IS_BROWSER || !nf) return
         const path = String(p || '').split('?')[0].slice(0, 120)
+        if (ignorableNotFound(path)) return
         const key = 'notfound::' + path
         if (sent.has(key)) return
         sent.add(key)

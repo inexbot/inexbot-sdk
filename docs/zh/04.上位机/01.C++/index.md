@@ -46,9 +46,12 @@ C++ SDK API 参考文档，按头文件模块拆分：
 ```text
 Cpp/
 ├── include/
-│   ├── c_interface/        C 接口头文件
-│   ├── cpp_interface/      C++ 接口头文件
-│   └── parameter/          参数定义
+│   ├── c/
+│   │   ├── interface/      C 接口头文件（nrc_c_*.h）
+│   │   └── parameter/      C 侧参数定义
+│   └── cpp/
+│       ├── interface/      C++ 接口头文件
+│       └── parameter/      参数定义、枚举、结构体
 ├── linux/
 │   └── libnrc_host.so       Linux 动态库
 ├── windows/

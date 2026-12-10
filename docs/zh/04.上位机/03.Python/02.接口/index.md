@@ -10,21 +10,21 @@ Python 接口按 C++ 的模块结构分章组织，逐章给出 **Python 真实�
 
 | 章节 | 内容 | Python 覆盖情况 |
 |------|------|-----------------|
-| [01.基础连接与系统接口](./01.基础连接与系统接口.md) | 连接、伺服、位置、标定、系统参数 | 162 个接口全部可用 |
+| [01.基础连接与系统接口](./01.基础连接与系统接口.md) | 连接、伺服、位置、标定、系统参数 | 158 个接口全部可用 |
 | [02.IO控制](./02.IO控制.md) | 数字量/模拟量输入输出、IO 类型 | 27 个接口可用 |
-| [03.Modbus通讯](./03.Modbus通讯.md) | Modbus TCP/RTU/主站读写 | 11 个可用，2 个未提供 |
+| [03.Modbus通讯](./03.Modbus通讯.md) | Modbus TCP/RTU/主站读写 | 13 个接口可用 |
 | [04.轨迹记录与回放](./04.轨迹记录与回放.md) | 轨迹录制、回放、文件管理 | 12 个接口可用 |
-| [05.双臂机器人](./05.双臂机器人.md) | 双臂协同控制 | ⚠️ **Python SDK 未提供该接口族** |
-| [06.VFD主轴变频器](./06.VFD主轴变频器.md) | 主轴变频器控制 | ⚠️ **Python SDK 未提供该接口族** |
-| [07.作业文件操作](./07.作业文件操作.md) | 作业文件上传/下载/编辑/运行 | 47 个接口可用 |
+| [05.双臂机器人](./05.双臂机器人.md) | 双臂协同控制 | 13 个接口可用 |
+| [06.VFD主轴变频器](./06.VFD主轴变频器.md) | 主轴变频器控制 | ⚠️ **接口族已下线**（`nrc_vfd_ctr.h` 已移除） |
+| [07.作业文件操作](./07.作业文件操作.md) | 作业文件上传/下载/编辑/运行 | 45 个接口可用 |
 | [08.队列运动模式](./08.队列运动模式.md) | 队列指令插入与下发、数据结构 | 20 个接口可用 |
 | [09.焊接工艺](./09.焊接工艺.md) | 焊接工艺参数与流程 | 22 个接口可用 |
-| [10.码垛工艺](./10.码垛工艺.md) | 码垛工艺 | ⚠️ **Python SDK 未提供该接口族** |
+| [10.码垛工艺](./10.码垛工艺.md) | 码垛工艺 | 6 个接口可用 |
 | [11.视觉工艺](./11.视觉工艺.md) | 视觉标定、识别、定位 | 18 个接口可用 |
 | [12.激光切割工艺](./12.激光切割工艺.md) | 激光切割参数与流程 | 16 个接口可用 |
-| [13.传送带跟踪工艺](./13.传送带跟踪工艺.md) | 传送带跟踪标定与使能 | 26 个接口可用 |
+| [13.传送带跟踪工艺](./13.传送带跟踪工艺.md) | 传送带跟踪标定与使能 | 14 个接口可用 |
 
-> 统计口径：C++ 文档共 386 个接口，Python 侧 **361 个可直接调用、25 个未提供、12 个因 SWIG 绑定限制不可调用**。逐条依据为对 `nrc_interface` 的真实调用实测，未做推断。不可调用的接口在各页已明确标注，不会写成"可正常调用"。
+> 统计口径：C++ 文档共 350 个接口，Python 侧 **348 个可直接调用、2 个在 Python SDK 中不存在**（`get_teachbox_connection_status(_robot)`，该接口已随 RTL-24.03 在 NexTpLib 中移除）。**已无因 SWIG 绑定限制而不可调用的接口**——所有标量引用出参均已纳入 `%apply`。逐条依据为对 `nrc_interface` 的真实调用实测，未做推断。
 
 ---
 
@@ -86,12 +86,14 @@ ret = nrc.get_io_type(fd, io_t)
 print(ret, io_t.type, io_t.num)   # 结构体按字段读取，不能 list()
 ```
 
-**③ 部分接口因 SWIG 绑定限制不可调用**
+**③ 标量引用出参统一通过 `%apply` 转成返回值**
 
-如 `get_axis_sum(fd, 0)` 抛 `TypeError: argument 2 of type 'int &'`。这类接口在各章节已明确标注，**请改用 C++ SDK**。
+RTL-24.03 起的 Python 绑定已为**全部**标量引用出参补了 `%apply`，当前没有任何接口因绑定限制而不可调用。`get_axis_sum`、`get_axis_position`、`get_robot_switch`、`pallet_get_running_state` 等原先不可调用的接口现已全部可用，返回值形态为 `[结果码, 出参1, 出参2, …]`。
 
-> `bool&` 出参是特例：SWIG 把它转成**传值 bool 参数**，值从返回值取 `[结果码, bool]`，例如 `ret, connected = nrc.get_teachbox_connection_status(fd, False)`。
-
+> 绑定侧由 `ci/check-swig-inout.py` 兜底：头文件新增或改名一个标量引用出参而未同步 `%apply` 时，`ci/build.sh` 会在 preflight 阶段直接报错阻断构建，不会静默产出不可用的绑定。
+>
+> `bool&` 出参是特例：SWIG 把它转成**传值 bool 参数**，值从返回值取 `[结果码, bool]`，例如 `ret, connected = nrc.get_axis_bind_state(fd, False)`。
+>
 > 类型判断请写 `isinstance(x, (tuple, list))`，实测返回的是 `list`。
 
 ### 结构体
@@ -136,7 +138,7 @@ nrc.SUCCESS         # 等同于 C++ 的 Result::SUCCESS
 | `clear_error(fd)` → Result | 清错 | 同上 |
 | `set_servo_state(fd, state)` → Result | 设置伺服状态 0=停止 1=就绪 | 同上 |
 | `get_servo_state(fd, status)` → (Result, int) | 获取伺服状态 | 同上 |
-| `set_servo_poweron(fd)` / `poweroff(fd)` → Result | 上电/下电 | 同上 |
+| `set_servo_poweron(fd)` / `set_servo_poweroff(fd)` → Result | 上电/下电 | 同上 |
 | `set_current_mode(fd, mode)` → Result | 0=示教 1=远程 2=运行 | 同上 |
 | `get_current_mode(fd, mode)` → (Result, int) | 获取当前模式 | 同上 |
 | `set_speed(fd, speed)` → Result | 速度 1~100 | 同上 |
@@ -161,7 +163,7 @@ nrc.SUCCESS         # 等同于 C++ 的 Result::SUCCESS
 |------|------|---------|
 | `robot_movej(fd, cmd)` → Result | MoveJ 关节运动 | 同上 |
 | `robot_movel(fd, cmd)` → Result | MoveL 直线运动 | 同上 |
-| `robot_moves(fd, pos_list, vel, coord, acc, dec)` → Result | 多段直线 | 同上 |
+| `queue_motion_push_back_moveS(fd, cmd)` → Result | 多段直线/曲线（需队列模式；SDK 无 `robot_moves`） | 同上 |
 | `robot_start_jogging(fd, axis, positive)` → Result | 开始点动 | 同上 |
 | `robot_stop_jogging(fd, axis)` → Result | 停止点动 | 同上 |
 
@@ -171,8 +173,8 @@ nrc.SUCCESS         # 等同于 C++ 的 Result::SUCCESS
 | `queue_motion_set_status(fd, enable)` → Result | 开启/关闭队列模式 | [C++ 队列运动](../../01.C++/02.接口/08.队列运动模式.md) |
 | `queue_motion_push_back_moveJ(fd, cmd)` → Result | 插入 MoveJ 指令 | 同上 |
 | `queue_motion_push_back_moveL(fd, cmd)` → Result | 插入 MoveL 指令 | 同上 |
-| `queue_motion_send_to_controller(fd, count)` → Result | 发送 count 条指令 | 同上 |
-| `queue_motion_clear_Data(fd)` → Result | 清空队列 | 同上 |
+| `queue_motion_send_to_controller(fd, count, isContinue=False)` → Result | 发送 count 条指令（`count=0` 表示全部发送） | 同上 |
+| `queue_motion_clear_data(fd)` → Result | 清空队列 | 同上 |
 
 ### 伺服跟踪 (7000端口)
 | 函数 | 说明 | C++ 参考 |

@@ -9,7 +9,7 @@
 | [Modbus 通讯](./03.Modbus通讯.md)                | `nrc_modbus.h` — Modbus 主站 TCP/RTU                                   |
 | [轨迹记录与回放](./04.轨迹记录与回放.md)         | `nrc_track.h` — 轨迹录制、保存、回放                                   |
 | [双臂机器人](./05.双臂机器人.md)                 | `nrc_dual_arm.h` — 双臂用户坐标                                        |
-| [VFD 主轴变频器](./06.VFD主轴变频器.md)          | `nrc_vfd_ctr.h` — 主轴控制                                             |
+| [VFD 主轴变频器](./06.VFD主轴变频器.md)          | ~~`nrc_vfd_ctr.h` — 主轴控制~~（接口族已下线）                         |
 | [作业文件操作](./07.作业文件操作.md)             | `nrc_job_operate.h` — 作业管理、指令插入、运行控制                     |
 | [队列运动模式](./08.队列运动模式.md)             | `nrc_queue_operate.h` — 队列运动控制与指令                             |
 | [焊接工艺](./09.焊接工艺.md)                     | `nrc_craft_weld.h` — 弧焊、摆焊                                        |

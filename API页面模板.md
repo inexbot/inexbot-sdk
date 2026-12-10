@@ -96,7 +96,7 @@ def connect_robot(ip: str, port: str) -> int:
 **C++ 示例**
 
 ```cpp
-#include "cpp_interface/nrc_api.h"
+#include "cpp/interface/nrc_api.h"
 #include <iostream>
 
 int main() {

@@ -24,7 +24,7 @@ Python 3.x가 설치되어 있고 SDK 버전이 Python 버전과 일치해야 �
 import nrc_interface
 import time
 
-socketFd = nrc_interface.connect_robot("192.168.1.16", "6001")
+socketFd = nrc_interface.connect_robot("192.168.1.13", "6001")
 print(socketFd)
 
 if socketFd <= 0:

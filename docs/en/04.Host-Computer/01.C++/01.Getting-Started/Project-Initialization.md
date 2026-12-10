@@ -61,13 +61,13 @@ win32 {
 
 ### 1.3 Include the Header File
 
-Add the header file `#include "cpp_interface/nrc_api.h"` in `mainwindows.cpp`.
+Add the header file `#include "cpp/interface/nrc_api.h"` in `mainwindows.cpp`.
 
 ```cpp
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 // Add the library header file
-#include "cpp_interface/nrc_api.h"
+#include "cpp/interface/nrc_api.h"
 
 
 MainWindow::MainWindow(QWidget *parent)
@@ -174,12 +174,12 @@ Add the header file in `cpp_demo.cpp`.
 #include <thread>
 #include <chrono>
 #include <string>
-#include "cpp_interface/nrc_interface.h"  // Import header file
+#include "cpp/interface/nrc_interface.h"  // Import header file
 
 
 int main()
 {
-    SOCKETFD fd = connect_robot("192.168.1.15", "6001");
+    SOCKETFD fd = connect_robot("192.168.1.13", "6001");
     if (fd <= 0)
     {
         std::cout << "Connection failed" << std::endl;
@@ -219,12 +219,12 @@ clean:
 
 ```cpp
 #include <iostream>
-#include "cpp_interface/nrc_api.h"
+#include "cpp/interface/nrc_api.h"
 
 
 int main() {
   std::cout << "connect state: " << std::endl;
-  SOCKETFD fd = connect_robot("192.168.1.15","6001");
+  SOCKETFD fd = connect_robot("192.168.1.13","6001");
   std::cout << "connect state: " << get_connection_status(fd) << std::endl;
 }
 ```

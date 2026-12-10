@@ -42,6 +42,95 @@ When migrating from RTL-22.07 to RTL-24.03:
 
 ---
 
+## SDK Packages and RTL Version Mapping
+
+| Package       | RTL       | Version | Content                                                                                        |
+| ------------- | --------- | ------- | ---------------------------------------------------------------------------------------------- |
+| C++ SDK       | RTL-24.03 | v2.0.4  | Headers + libraries (`Windows-MSVC2017-x64` / `Windows-MinGW64` / `Linux-gcc9-x64`) + examples |
+| C# SDK        | RTL-24.03 | v2.0.4  | Interface sources + `nrc_host.dll` + examples                                                  |
+| Python SDK    | RTL-24.03 | v2.0.4  | `nrc_host.pyd` (Win / Python 3.10 / x64) or `_nrc_host.so` (Linux / Python 3.8)                |
+| JSON protocol | RTL-24.03 | —       | 5000 files / 6001 host computer / 6000 teach pendant / 7000 host service                       |
+
+> Version source: `04-Host-Computer/<language>/RTL-24.03 (current)/02-Libraries/<platform>/version-info.txt` in the resource repository, kept in sync with [SDK Downloads](./12.Downloads.md).
+> RTL-22.07 is an earlier stable version (large installed base, critical bug fixes only, no new features); SDK documentation for RTL-25.01 is not open yet.
+
+---
+
+## Controller Model × Supported RTL Versions
+
+> This table answers one question only: **which RTL firmware versions are adapted for a given model**. SDK support (C++ / C# / Python) and JSON protocol scope are **not** covered here — `[TBC]`, pending R&D confirmation.
+
+**Controllers**
+
+| Controller  | 24.03    | 25.01 | dev |
+| ----------- | -------- | ----- | --- |
+| C1102       | 24.03.0  | Yes   | Yes |
+| C1103       | 24.03.43 | Yes   | Yes |
+| C1200       | 24.03.0  | Yes   | Yes |
+| C1201       | 24.03.0  | Yes   | Yes |
+| C2200-A01   | 24.03.10 | Yes   | Yes |
+| C2200-A02   | 24.03.10 | Yes   | Yes |
+| C2300       | —        | Yes   | Yes |
+| C2301-A01   | —        | Yes   | Yes |
+| C2301-A02   | —        | Yes   | Yes |
+| X01 (X64)   | 24.03.02 | Yes   | Yes |
+| X01 (ARM)   | —        | Yes   | Yes |
+| X02 (X64)   | 24.03.14 | Yes   | Yes |
+| X02 (ARM)   | 24.03.36 | Yes   | Yes |
+| T01 cabinet | 24.03.0  | —     | Yes |
+
+> How to read: `Yes` = the model is adapted to that RTL major version; an explicit version number is the **first adapted patch version**. `—` = that version is not available for this model. `[TBC]` = the source table is blank here, so "not adapted" and "not yet confirmed" cannot be distinguished.
+
+**Teach pendants**
+
+| Pendant | 24.03    | 25.01 | dev |
+| ------- | -------- | ----- | --- |
+| T30     | Yes      | Yes   | Yes |
+| T30-A01 | 24.03.10 | Yes   | Yes |
+| T40     | 24.03.44 | Yes   | Yes |
+
+---
+
+## Three-Step Version Check
+
+A version mismatch is the first suspect behind "it compiles but fails at runtime". Confirm these three before starting:
+
+| Step | What to check          | How to check                                                                                                                                                            |
+| ---- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Controller RTL version | Check the controller version on the teach pendant's system information page (menu path `[TBC]`; follow your controller version)                                         |
+| 2    | SDK package version    | Read `02-Libraries/<platform>/version-info.txt` inside the package, or call `get_library_version()` (returns `std::string`, **no connection to the controller needed**) |
+| 3    | Language runtime       | C++: MinGW or MSVC (different ABIs); Python: exact minor version and bitness (3.10 x64 ≠ 3.11 x64)                                                                      |
+
+> If any one of the three does not line up, fix the version problem first — otherwise your debugging will keep heading the wrong way.
+
+### Typical Symptoms of a Version Mismatch
+
+| Symptom                                            | Most likely cause                                                                                                    |
+| -------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Compiles, but the linker cannot find symbols       | Library and compiler ABI mismatch (MinGW library in an MSVC project, or 32/64-bit mixed)                             |
+| Crashes immediately at startup, no exception       | Header and library taken from different packages (only one half was updated)                                         |
+| `import nrc_interface` raises `ImportError`        | `pyd` does not match the Python version/bitness                                                                      |
+| Compiles, but calls always fail or get no response | Library and controller firmware major versions do not match (e.g. old library against new firmware)                  |
+| The pendant works, the SDK cannot connect          | Wrong port/handle (host computer uses 6001, servoJ uses 7000), or host-side service is not enabled on the controller |
+
+### Upgrade / Downgrade Checklist
+
+> This is a generic field procedure; menus and export paths differ between controller versions — **review it against your version before executing** (`[TBC]`).
+
+1. Record the current combination: controller RTL version, SDK package version, compiler/Python version.
+2. Back up job files, points, IO configuration and system parameters; confirm the backup can be exported and imported again.
+3. Confirm the SDK package and toolchain of the target version (MinGW / MSVC libraries are not interchangeable — you cannot just swap the DLL).
+4. After upgrading, run a minimal loop once: connect → read status → power on (state 3) → single move → power off.
+5. Downgrading across major versions usually brings incompatible configuration; reconfigure instead of simply rolling back.
+
+---
+
+## Library and Headers Must Come from the Same Package
+
+- **Swapping only the library, not the headers** (or the other way round) is the classic "compiles fine, crashes at runtime": struct layout or function signatures changed while the other half stayed behind.
+- There is exactly one source of truth for the version: `<language>/RTL-xx/02-Libraries/<platform>/version-info.txt` inside the package; `get_library_version()` reports the library **actually loaded at runtime**, so you can verify "is this really the package I think it is".
+- An interface declared in the header but missing from the library is not implemented in this build — do not assume it works because the docs list it (which interfaces fall into this case must be checked against the package's headers and exported symbols, `[TBC]`).
+
 ## SDK Compiler/Runtime Compatibility
 
 ### C++ SDK

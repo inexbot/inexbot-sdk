@@ -24,7 +24,7 @@ Place these two files in your project directory.
 import nrc_interface
 import time
 
-socketFd = nrc_interface.connect_robot("192.168.1.16", "6001")
+socketFd = nrc_interface.connect_robot("192.168.1.13", "6001")
 print(socketFd)
 
 if socketFd <= 0:

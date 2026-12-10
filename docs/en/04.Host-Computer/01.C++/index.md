@@ -18,9 +18,12 @@ Use C++ language to call SDK interfaces, connect to the controller, and perform 
 ```
 Cpp/
 ├── include/
-│   ├── c_interface/        C interface header files
-│   ├── cpp_interface/      C++ interface header files
-│   └── parameter/          Parameter definitions
+│   ├── c/
+│   │   ├── interface/      C interface header files
+│   │   └── parameter/      C-side parameter definitions
+│   └── cpp/
+│       ├── interface/      C++ interface header files
+│       └── parameter/      Parameter definitions, enums, structs
 ├── linux/
 │   └── libnrc_host.so      Linux dynamic library
 ├── windows/
