@@ -4,7 +4,7 @@
   },
   "scripts": {
     "docs:dev": "vitepress dev",
-    "docs:build": "NODE_OPTIONS=--max-old-space-size=4096 vitepress build && node scripts/generate-llms.mjs",
+    "docs:build": "node scripts/build-chunks.mjs && node scripts/generate-llms.mjs",
     "docs:preview": "vitepress preview",
     "docs:llms": "node scripts/generate-llms.mjs",
     "docs:lint": "markdownlint 'docs/zh/**/*.md' 'docs/en/**/*.md' 'docs/kr/**/*.md' --config .markdownlint.jsonc",

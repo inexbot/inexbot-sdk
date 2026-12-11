@@ -65,14 +65,23 @@ rules.forEach((r, i) => {
 })
 
 // ---------- C. 编码规范 ----------
-// C1: + 不应被编码成 %2B（站点路径里 C++ 是字面）+ 在 URL 路径中合法
+// C0: source/destination 只允许 EdgeOne 校验器接受的字符集（2026-12-11 实测：字面 ( ) 触发
+//     "char match error"，配置校验失败、部署整体失败；( ) 只能改写成 * 通配或 %28%29）。
+//     允许：字母数字 + RFC3986 未保留字符 + %-编码 + 路径/查询分隔符 + 通配 *，禁止其余一切。
+// C1: + 不应被编码成 %2B：实测 source 与请求路径按原始形态精确比对（%2B%2B 不命中字面 ++），
+//     C++ 直接写字面 +（+ 在 URL 路径中合法）
 // C2: 中文不应裸写（应百分号编码）
 // C3: 空格不应裸写
 const hasCJK = (s) => /[\u4e00-\u9fff\uac00-\ud7af]/.test(s)
+const ALLOWED = /^[A-Za-z0-9\-._~%!$&'*+,;=:@/?#\[\]*]+$/
 rules.forEach((r, i) => {
   for (const k of ['source', 'destination']) {
     const v = r[k]
     if (typeof v !== 'string') continue
+    if (!ALLOWED.test(v)) {
+      const bad = [...new Set((v.match(/[^A-Za-z0-9\-._~%!$&'*+,;=:@/?#\[\]*]/g) || []))].join('')
+      fail(`#${i} ${k} 含 EdgeOne 不接受的字符 [${bad}]（( ) 等须写成 * 通配或 %28%29）：${v.slice(0, 70)}`)
+    }
     if (v.includes('%2B') || v.includes('%2b')) {
       fail(`#${i} ${k} 里 + 被编码成 %2B（EdgeOne 按解码后路径匹配，永不命中）：${v.slice(0, 70)}`)
     }
@@ -82,6 +91,10 @@ rules.forEach((r, i) => {
     if (v.includes(' ')) {
       fail(`#${i} ${k} 含未编码空格：${v.slice(0, 70)}`)
     }
+  }
+  // 通配符：source 最多一个 *（EdgeOne 规则）；用 * 规避字面括号时须确认前缀唯一
+  if (typeof r.source === 'string' && (r.source.match(/\*/g) || []).length > 1) {
+    fail(`#${i} source 含多个通配符 *（EdgeOne 只允许一个）：${r.source.slice(0, 70)}`)
   }
 })
 

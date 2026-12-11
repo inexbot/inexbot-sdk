@@ -1,5 +1,6 @@
 import { DefaultTheme, defineConfig } from 'vitepress'
 import { readdir, stat } from 'fs/promises'
+import { readFileSync } from 'fs'
 import { join, extname, basename } from 'path'
 import { AI_PROMPT_ZH, AI_PROMPT_PLACEHOLDER } from '../scripts/ai-prompt.mjs'
 import { UMAMI_ENABLED, UMAMI_HOST, UMAMI_SITE_HOST, UMAMI_WEBSITE_ID, UMAMI_RECORDER_ENABLED, UMAMI_RECORDER_DOMAINS } from './umami.mjs'
@@ -181,6 +182,46 @@ function chineseTokenizer(text: string): string[] {
 
 const docsDir = join(process.cwd(), 'docs')
 
+// ── 分块构建支持（由 scripts/build-chunks.mjs 驱动）────────────────────────
+// VP_CHUNK='{"srcExclude":[...],"outDir":".dist-chunk/x"}' 时只编译部分页面：
+// 渲染期存活集随页面数线性增长（VitePress #5134），990 页整体构建会打爆 6GB 构建机，
+// 分块后每块 ≤200 页、峰值 <2GB。产物由 build-chunks.mjs 合并回 dist。
+const CHUNK: { srcExclude?: string[]; outDir?: string } | null = process.env.VP_CHUNK
+  ? JSON.parse(process.env.VP_CHUNK)
+  : null
+
+// ── 分块构建的搜索索引注入 ────────────────────────────────────────────────
+// VitePress 自带 localSearchPlugin 只索引「本块」页面；VP_SEARCH_INDEX 指向
+// scripts/build-search-index.mjs 预构建的全量索引目录时，用 enforce:'pre' 插件
+// 抢先提供 @localSearchIndex* 虚拟模块，使每块产物都携带全站索引。
+// 各块注入的索引内容完全一致 → 产物哈希相同 → 合并 dist 时自动去重。
+function prebuiltSearchIndexPlugin() {
+  const dir = process.env.VP_SEARCH_INDEX
+  if (!dir) return null
+  const LOCALES = ['zh', 'en', 'kr']
+  const cache = new Map<string, string>()
+  return {
+    name: 'vp-prebuilt-full-search-index',
+    enforce: 'pre' as const,
+    resolveId(id: string) {
+      if (id.startsWith('@localSearchIndex')) return '/' + id
+    },
+    load(id: string) {
+      if (!id.startsWith('/@localSearchIndex')) return
+      const locale = id.slice('/@localSearchIndex'.length)
+      if (!locale) {
+        return `export default {${LOCALES.map(
+          (l) => `${JSON.stringify(l)}: () => import('@localSearchIndex${l}')`
+        ).join(',')}}`
+      }
+      if (!cache.has(locale)) {
+        cache.set(locale, readFileSync(join(dir, `${locale}.json`), 'utf8'))
+      }
+      return `export default ${JSON.stringify(cache.get(locale))}`
+    }
+  }
+}
+
 // 各语言侧边栏
 const zhSidebar = await buildSidebar(join(docsDir, 'zh'), '/zh')
 const enSidebar = await buildSidebar(join(docsDir, 'en'), '/en')
@@ -205,6 +246,7 @@ function searchOptions(useChineseTokenizer: boolean) {
 
 export default defineConfig({
   srcDir: "./docs",
+  ...(CHUNK?.srcExclude ? { srcExclude: CHUNK.srcExclude } : {}),
   head: UMAMI_HEAD,
   ignoreDeadLinks: true,
   markdown: {
@@ -213,7 +255,10 @@ export default defineConfig({
       md.use(aiPromptBlock)
     }
   },
-  outDir: "./dist",
+  outDir: CHUNK?.outDir ?? "./dist",
+  vite: {
+    plugins: [prebuiltSearchIndexPlugin()].filter(Boolean)
+  },
   sitemap: {
     hostname: 'https://open.inexbot.com'
   },
